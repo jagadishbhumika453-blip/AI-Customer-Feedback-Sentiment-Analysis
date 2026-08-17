@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Customer Feedback Analyzer</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>AI Customer Feedback Analyzer</h1>
+            <p>Analyze customer sentiment, emotions, topics and satisfaction using AI.</p>
+        </header>
+
+        <main>
+
+            <!-- Feedback Input -->
+            <section class="input-section">
+
+                <h2>Customer Feedback</h2>
+
+                <textarea
+                    id="feedback"
+                    placeholder="Enter customer feedback here..."
+                ></textarea>
+
+                <button id="analyzeBtn" onclick="analyzeFeedback()">
+                    Analyze Feedback
+                </button>
+
+                <p id="errorMessage" class="error"></p>
+
+            </section>
+
+
+            <!-- Loading -->
+            <div id="loading" class="loading">
+                Analyzing feedback...
+            </div>
+
+
+            <!-- Results -->
+            <section id="results" class="results">
+
+                <h2>AI Analysis Results</h2>
+
+                <div class="result-grid">
+
+                    <div class="result-card">
+                        <h3>Sentiment</h3>
+                        <p id="sentiment">-</p>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Primary Emotion</h3>
+                        <p id="emotion">-</p>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Satisfaction Score</h3>
+                        <p id="satisfaction">-</p>
+                    </div>
+
+                </div>
+
+
+                <div class="detail-card">
+                    <h3>Keywords & Topics</h3>
+                    <p id="topics">-</p>
+                </div>
+
+
+                <div class="detail-card">
+                    <h3>Main Issue</h3>
+                    <p id="issue">-</p>
+                </div>
+
+
+                <div class="detail-card">
+                    <h3>Summary</h3>
+                    <p id="summary">-</p>
+                </div>
+
+
+                <div class="detail-card">
+                    <h3>Recommended Action</h3>
+                    <p id="action">-</p>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer>
+            <p>AI Customer Feedback & Sentiment Analysis System</p>
+        </footer>
+
+    </div>
+
+
+<script>
+
+async function analyzeFeedback() {
+
+    const feedback = document.getElementById("feedback").value.trim();
+
+    const errorMessage = document.getElementById("errorMessage");
+    const loading = document.getElementById("loading");
+    const results = document.getElementById("results");
+    const button = document.getElementById("analyzeBtn");
+
+    errorMessage.textContent = "";
+
+    if (!feedback) {
+
+        errorMessage.textContent =
+            "Please enter customer feedback.";
+
+        return;
+    }
+
+    loading.style.display = "block";
+    results.style.display = "none";
+    button.disabled = true;
+
+    try {
+
+        const response = await fetch("/analyze", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                feedback: feedback
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+
+            errorMessage.textContent =
+                data.error || "Something went wrong.";
+
+            return;
+        }
+
+        displayResults(data.analysis, data.emotion, data.topics);
+
+        results.style.display = "block";
+
+    } catch (error) {
+
+        errorMessage.textContent =
+            "Unable to connect to the server. Please try again.";
+
+    } finally {
+
+        loading.style.display = "none";
+        button.disabled = false;
+
+    }
+
+}
+
+
+function displayResults(analysis, emotion, topics) {
+
+    document.getElementById("emotion").textContent =
+        emotion;
+
+    document.getElementById("topics").textContent =
+        topics;
+
+
+    const lines = analysis.split("\n");
+
+    lines.forEach(line => {
+
+        const lowerLine = line.toLowerCase();
+
+        if (lowerLine.startsWith("sentiment:")) {
+
+            document.getElementById("sentiment").textContent =
+                line.substring(line.indexOf(":") + 1).trim();
+
+        }
+
+        else if (lowerLine.startsWith("main issue:")) {
+
+            document.getElementById("issue").textContent =
+                line.substring(line.indexOf(":") + 1).trim();
+
+        }
+
+        else if (lowerLine.startsWith("summary:")) {
+
+            document.getElementById("summary").textContent =
+                line.substring(line.indexOf(":") + 1).trim();
+
+        }
+
+        else if (lowerLine.startsWith("satisfaction score:")) {
+
+            document.getElementById("satisfaction").textContent =
+                line.substring(line.indexOf(":") + 1).trim() + "/10";
+
+        }
+
+        else if (lowerLine.startsWith("recommended action:")) {
+
+            document.getElementById("action").textContent =
+                line.substring(line.indexOf(":") + 1).trim();
+
+        }
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>
